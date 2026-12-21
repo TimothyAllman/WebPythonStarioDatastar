@@ -1,0 +1,30 @@
+version = 1
+revision = 3
+requires-python = ">=3.14"
+
+[[package]]
+name = "laserbikes"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "stario" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "stario", specifier = "==5.11.0" }]
+
+[[package]]
+name = "stario"
+version = "5.11.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/d6/45/42fad546ea692d93dce942171af6a972e75998b42d135c4bc44054af5999/stario-5.11.0.tar.gz", hash = "sha256:52b9c5f977c6c0c6244e83c05c24d880077f8de2c3fd6c29564eadd5af43dd9d", size = 555446, upload-time = "2026-12-10T13:08:56.879Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/36/69/b310969ee3cba3f870e1b9f22ade54cd9dbd37292d5b98c59a6a7f8c6ae7/stario-5.11.0-cp314-cp314-macosx_14_0_arm64.whl", hash = "sha256:dacdc82cc635d83420ff58c7e9add6bb6f7d9a369101a17290a4e62d4b0542fe", size = 1860893, upload-time = "2026-12-10T13:08:42.1Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/b0/63d0642a96e93f6ec0e91c3705472db93c81c27266ac11c935e45c007d8e/stario-5.11.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:bf8cf52f62d0c66becf48af1adbac9dc728080e35be00f0579d58a1456170690", size = 2133403, upload-time = "2026-12-10T13:08:43.868Z" },
+    { url = "https://files.pythonhosted.org/packages/08/b6/61c12f4c78b554ff05f39c18721edff2df2f8db94c26affd9c69c13422d6/stario-5.11.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:6fe621c479b59636b14eb8c63423206bf9ac9444127d57c35eb5a74b70634355", size = 2206004, upload-time = "2026-12-10T13:08:45.697Z" },
+    { url = "https://files.pythonhosted.org/packages/91/8e/63f03e43a7f9c51e2d3a6244c063f9905e2a73b9c6ba10ba4f80443f9289/stario-5.11.0-cp314-cp314-win_amd64.whl", hash = "sha256:f927e11913090ef9e90c322a8be2af5419bc4e557ca05e928d5a5c1a71541f0b", size = 2199243, upload-time = "2026-12-10T13:08:48.116Z" },
+    { url = "https://files.pythonhosted.org/packages/13/84/2bab9778615db1d2e5b7e904d5d6d692a2b2c1a0aff7345027e5e31eeec9/stario-5.11.0-cp314-cp314t-macosx_14_0_arm64.whl", hash = "sha256:f1b11a4e507f008798ea178644a1fee50ad52d4b1a7766eba093ffbece5c188c", size = 1936352, upload-time = "2026-12-10T13:08:50.419Z" },
+    { url = "https://files.pythonhosted.org/packages/27/41/6813a98d69e3963d2bda0cd5e8a745c113278a620697154beedde173a505/stario-5.11.0-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:aa02866efd2872fe5357ba6a4ca4f32c83ec890874189dc0e8430a86b0d5e1a5", size = 2147710, upload-time = "2026-12-10T13:08:52.204Z" },
+    { url = "https://files.pythonhosted.org/packages/d4/77/ba29113e87a942c6788f39612ec64e140c94ca85ed265008c9e899073d6f/stario-5.11.0-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:18e2cfca08480434603e7f062cd62365839a228a1226e6103be71d959c23c6fb", size = 2215753, upload-time = "2026-12-10T13:08:53.739Z" },
+    { url = "https://files.pythonhosted.org/packages/4c/55/209575d92ee51db649263edd03e49abad0d6969172e757291fdcb8fd228c/stario-5.11.0-cp314-cp314t-win_amd64.whl", hash = "sha256:aaea66959837e0c436b3402971797b6dad69521ac5945cb5d6c5f70a010ed323", size = 2279356, upload-time = "2026-12-10T13:08:55.515Z" },
+]
