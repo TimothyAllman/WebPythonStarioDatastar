@@ -1,17 +1,10 @@
 import asyncio
-import sys
-from pathlib import Path
-
-# Running this file directly puts app/ rather than the project root on sys.path.
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
 
 from stario import App, Relay, Span, serve
 from stario.http import same_origin, security_headers
 
-from app.features.board.handlers import LaserbikesPage, tick_forever
 from app.features.board.game import Game
+from app.features.board.handlers import LaserbikesPage, tick_forever
 
 
 async def bootstrap(app: App, span: Span):

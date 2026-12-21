@@ -5,7 +5,7 @@ A multiplayer 2D light-cycle arena built with Python and Stario.
 ## Run
 
 ```powershell
-.\.venv\Scripts\python.exe app\main.py
+.\.venv\Scripts\python.exe main.py
 ```
 
 Open `http://127.0.0.1:8000` in multiple browser tabs. Enter a callsign and use the arrow keys or WASD to turn.
