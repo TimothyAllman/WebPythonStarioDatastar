@@ -10,6 +10,49 @@ def test_join_spawns_a_live_bike():
     assert 0 <= bike.y < game.rows
 
 
+def test_game_defaults_to_long_trails():
+    game = Game()
+    assert game.trail_length_preset == "long"
+    assert game.max_trail_length == 300
+
+
+def test_trail_off_stops_laying_trail_and_moves_twenty_percent_faster():
+    game = Game()
+    faster = game.join("faster", "Faster")
+    regular = game.join("regular", "Regular")
+    faster.x, faster.y, faster.dx, faster.dy = 20, 20, 1, 0
+    regular.x, regular.y, regular.dx, regular.dy = 20, 30, 1, 0
+
+    assert game.toggle_trail(faster.bike_id)
+    for _ in range(5):
+        game.tick()
+
+    assert faster.x == 26
+    assert regular.x == 25
+    assert not any(owner == faster.bike_id for owner in game.trails.values())
+
+    assert game.toggle_trail(faster.bike_id)
+    for _ in range(5):
+        game.tick()
+    assert faster.x == 31
+    assert any(owner == faster.bike_id for owner in game.trails.values())
+
+
+def test_trail_off_bike_still_crashes_on_existing_trail():
+    game = Game()
+    owner = game.join("owner", "Owner")
+    bike = game.join("bike", "Bike")
+    owner.x, owner.y, owner.dx, owner.dy = 5, 5, 1, 0
+    bike.x, bike.y, bike.dx, bike.dy = 10, 10, 1, 0
+    game.trails[(11, 10)] = owner.bike_id
+    assert game.toggle_trail(bike.bike_id)
+
+    game.tick()
+
+    assert not bike.alive
+    assert owner.score == 100
+
+
 def test_owner_scores_when_an_opponent_hits_a_trail():
     game = Game()
     owner = game.join("owner", "Owner")
@@ -45,6 +88,33 @@ def test_hitting_the_grid_edge_crashes_the_bike():
 
     assert not bike.alive
     assert not any(owner == bike.bike_id for owner in game.trails.values())
+
+
+def test_bikes_colliding_at_the_same_destination_both_crash():
+    game = Game()
+    first = game.join("first", "First")
+    second = game.join("second", "Second")
+    first.x, first.y, first.dx, first.dy = 50, 50, 1, 0
+    second.x, second.y, second.dx, second.dy = 52, 50, -1, 0
+
+    game.tick()
+
+    assert not first.alive
+    assert not second.alive
+
+
+def test_bike_cannot_move_into_another_bikes_current_cell():
+    game = Game()
+    follower = game.join("follower", "Follower")
+    leader = game.join("leader", "Leader")
+    follower.x, follower.y, follower.dx, follower.dy = 49, 50, 1, 0
+    leader.x, leader.y, leader.dx, leader.dy = 50, 50, 1, 0
+
+    game.tick()
+
+    assert not follower.alive
+    assert leader.alive
+    assert (leader.x, leader.y) == (51, 50)
 
 
 def test_computer_bikes_steer_away_from_a_blocked_heading():
@@ -85,6 +155,21 @@ def test_two_computer_bikes_are_created_at_distinct_spawn_points():
     assert len(bikes) == 2
     assert all(bike.computer_controlled for bike in bikes)
     assert (bikes[0].x, bikes[0].y) != (bikes[1].x, bikes[1].y)
+
+
+def test_short_trail_preset_expires_the_oldest_cells():
+    game = Game()
+    game.configure(0, "short")
+    bike = game.join("bike-one", "Nova")
+    bike.x, bike.y = 10, 10
+    bike.dx, bike.dy = 1, 0
+
+    for _ in range(51):
+        game.tick()
+
+    bike_trails = [point for point, owner in game.trails.items() if owner == bike.bike_id]
+    assert len(bike_trails) == 50
+    assert (10, 10) not in bike_trails
 
 
 def test_dead_bike_trails_are_cleared_without_removing_other_trails():

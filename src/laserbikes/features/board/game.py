@@ -1,3 +1,4 @@
+from collections import deque
 import random
 import time
 from dataclasses import dataclass
@@ -6,8 +7,26 @@ from dataclasses import dataclass
 COLORS = (
     "#5ee7ff", "#ff5cff", "#faff00", "#67ff7c",
     "#ff7a3d", "#b18cff", "#ffffff", "#25aaff",
+    "#ff3b30", "#0a84ff", "#30d158", "#ff9f0a",
+    "#bf5af2", "#64d2ff", "#ffd60a", "#ff375f",
+    "#32ade6", "#c7f464", "#ff6b4a", "#7c5cff",
+    "#41ead4", "#f72585", "#b8f2e6", "#ffbe0b",
+    "#ec4899", "#14b8a6", "#a3e635", "#f97316",
+    "#8b5cf6", "#eab308", "#06b6d4", "#ef4444",
+    "#84cc16", "#d946ef", "#22c55e", "#f59e0b",
+    "#3b82f6", "#e11d48", "#10b981", "#a855f7",
 )
 COMPUTER_TRAIL_MISTAKE_CHANCE = 0.35
+TRAIL_LENGTH_OPTIONS = {
+    "short": 50,
+    "medium": 150,
+    "long": 300,
+    "infinite": None,
+}
+MAX_COMPUTER_BIKES = 20
+COMPUTER_BIKE_OPTIONS = tuple(range(2, MAX_COMPUTER_BIKES + 1, 2))
+MAX_HUMAN_BIKES = 20
+MAX_ROOM_PLAYERS = MAX_COMPUTER_BIKES + MAX_HUMAN_BIKES
 
 
 @dataclass(slots=True)
@@ -23,6 +42,8 @@ class Bike:
     score: int = 0
     respawn_at: float = 0.0
     computer_controlled: bool = False
+    trail_enabled: bool = True
+    speed_remainder: int = 0
 
 
 class Game:
@@ -33,6 +54,10 @@ class Game:
     def __init__(self) -> None:
         self.players: dict[str, Bike] = {}
         self.trails: dict[tuple[int, int], str] = {}
+        self.trail_history: dict[str, deque[tuple[int, int]]] = {}
+        self.cpu_bike_count = 2
+        self.trail_length_preset = "long"
+        self.max_trail_length: int | None = TRAIL_LENGTH_OPTIONS["long"]
         self.round = 1
         self.started_at = time.monotonic()
 
@@ -57,10 +82,30 @@ class Game:
         )
         self._spawn(bike)
         self.players[bike_id] = bike
+        self.trail_history[bike_id] = deque()
         return bike
 
-    def add_computer_bikes(self) -> None:
-        for number in range(1, 3):
+    def configure(self, cpu_bike_count: int, trail_length_preset: str) -> None:
+        if any(not bike.computer_controlled for bike in self.players.values()):
+            raise RuntimeError("game settings cannot change while players are active")
+        if not 0 <= cpu_bike_count <= MAX_COMPUTER_BIKES:
+            raise ValueError("invalid CPU bike count")
+        if trail_length_preset not in TRAIL_LENGTH_OPTIONS:
+            raise ValueError("invalid trail length preset")
+
+        for bike in list(self.players.values()):
+            self.leave(bike.bike_id)
+        self.trails.clear()
+        self.trail_history.clear()
+        self.cpu_bike_count = cpu_bike_count
+        self.trail_length_preset = trail_length_preset
+        self.max_trail_length = TRAIL_LENGTH_OPTIONS[trail_length_preset]
+        self.add_computer_bikes(cpu_bike_count)
+
+    def add_computer_bikes(self, count: int = 2) -> None:
+        if not 0 <= count <= MAX_COMPUTER_BIKES:
+            raise ValueError("invalid CPU bike count")
+        for number in range(1, count + 1):
             self.join(f"computer-{number}", f"CPU-{number}", computer_controlled=True)
 
     def leave(self, bike_id: str) -> None:
@@ -78,58 +123,109 @@ class Game:
         bike.dx, bike.dy = dx, dy
         return True
 
+    def toggle_trail(self, bike_id: str) -> bool:
+        bike = self.players.get(bike_id)
+        if not bike or not bike.alive or bike.computer_controlled:
+            return False
+        bike.trail_enabled = not bike.trail_enabled
+        return True
+
     def reset(self) -> None:
         self.round += 1
         self.trails.clear()
+        for history in self.trail_history.values():
+            history.clear()
         self.started_at = time.monotonic()
         for bike in self.players.values():
             bike.alive = True
             bike.score = 0
             bike.respawn_at = 0.0
+            bike.trail_enabled = True
+            bike.speed_remainder = 0
             self._spawn(bike)
 
     def tick(self) -> bool:
         now = time.monotonic()
         changed = False
-
+        remaining_steps: dict[str, int] = {}
         for bike in list(self.players.values()):
             if not bike.alive:
                 if now >= bike.respawn_at:
                     self._spawn(bike)
                     bike.alive = True
+                    bike.speed_remainder = 0
                     changed = True
                 continue
 
             if bike.computer_controlled:
                 self._steer_computer_bike(bike)
 
-            point = (bike.x, bike.y)
-            self.trails.setdefault(point, bike.bike_id)
+            bike.speed_remainder += 6 if not bike.trail_enabled else 5
+            remaining_steps[bike.bike_id] = bike.speed_remainder // 5
+            bike.speed_remainder %= 5
 
-            nx = bike.x + bike.dx
-            ny = bike.y + bike.dy
+        while any(steps > 0 for steps in remaining_steps.values()):
+            moving_bikes = [
+                self.players[bike_id]
+                for bike_id, steps in remaining_steps.items()
+                if steps > 0 and self.players[bike_id].alive
+            ]
+            moving_ids = {bike.bike_id for bike in moving_bikes}
+            stationary_positions = {
+                (bike.x, bike.y)
+                for bike in self.players.values()
+                if bike.alive and bike.bike_id not in moving_ids
+            }
 
-            if nx < 0 or nx >= self.cols or ny < 0 or ny >= self.rows:
-                bike.alive = False
-                bike.respawn_at = now + 1.25
-                self._clear_trails(bike.bike_id)
-                changed = True
-                continue
+            for bike in moving_bikes:
+                if bike.trail_enabled:
+                    self._add_trail(bike.bike_id, (bike.x, bike.y))
 
-            owner = self.trails.get((nx, ny))
-            if owner is not None:
-                bike.alive = False
-                bike.respawn_at = now + 1.25
-                if owner != bike.bike_id:
-                    owner_bike = self.players.get(owner)
-                    if owner_bike:
+            destinations: dict[str, tuple[int, int]] = {}
+            destination_bikes: dict[tuple[int, int], list[str]] = {}
+            collision_owners: dict[str, str] = {}
+            crashed: set[str] = set()
+            for bike in moving_bikes:
+                nx = bike.x + bike.dx
+                ny = bike.y + bike.dy
+
+                if nx < 0 or nx >= self.cols or ny < 0 or ny >= self.rows:
+                    crashed.add(bike.bike_id)
+                    continue
+
+                destination = (nx, ny)
+                owner = self.trails.get(destination)
+                if owner is not None:
+                    if owner != bike.bike_id:
+                        collision_owners[bike.bike_id] = owner
+                    crashed.add(bike.bike_id)
+                    continue
+                if destination in stationary_positions:
+                    crashed.add(bike.bike_id)
+                    continue
+
+                destinations[bike.bike_id] = destination
+                destination_bikes.setdefault(destination, []).append(bike.bike_id)
+
+            for bike_ids in destination_bikes.values():
+                if len(bike_ids) > 1:
+                    crashed.update(bike_ids)
+
+            for bike in moving_bikes:
+                bike_id = bike.bike_id
+                if bike_id in crashed:
+                    bike.alive = False
+                    bike.respawn_at = now + 1.25
+                    remaining_steps[bike_id] = 0
+                    owner_id = collision_owners.get(bike_id)
+                    owner_bike = self.players.get(owner_id) if owner_id is not None else None
+                    if owner_bike is not None:
                         owner_bike.score += 100
-                self._clear_trails(bike.bike_id)
+                    self._clear_trails(bike_id)
+                else:
+                    bike.x, bike.y = destinations[bike_id]
+                    remaining_steps[bike_id] -= 1
                 changed = True
-                continue
-
-            bike.x, bike.y = nx, ny
-            changed = True
 
         return changed
 
@@ -172,21 +268,31 @@ class Game:
     def _is_open(self, x: int, y: int) -> bool:
         return 0 <= x < self.cols and 0 <= y < self.rows and (x, y) not in self.trails
 
+    def _add_trail(self, bike_id: str, point: tuple[int, int]) -> None:
+        if point in self.trails:
+            return
+        self.trails[point] = bike_id
+        history = self.trail_history.setdefault(bike_id, deque())
+        history.append(point)
+        if self.max_trail_length is not None:
+            while len(history) > self.max_trail_length:
+                expired = history.popleft()
+                if self.trails.get(expired) == bike_id:
+                    del self.trails[expired]
+
     def _clear_trails(self, bike_id: str) -> None:
         for point, owner in list(self.trails.items()):
             if owner == bike_id:
                 del self.trails[point]
+        self.trail_history.pop(bike_id, None)
 
     def _spawn(self, bike: Bike) -> None:
-        spots = (
-            (8, 8, 1, 0),
-            (self.cols - 9, self.rows - 9, -1, 0),
-            (8, self.rows - 9, 1, 0),
-            (self.cols - 9, 8, -1, 0),
-            (self.cols // 2, 8, 0, 1),
-            (self.cols // 2, self.rows - 9, 0, -1),
-            (8, self.rows // 2, 1, 0),
-            (self.cols - 9, self.rows // 2, -1, 0),
+        xs = tuple(8 + (self.cols - 17) * column // 7 for column in range(8))
+        ys = tuple(8 + (self.rows - 17) * row // 4 for row in range(5))
+        spots = tuple(
+            (x, y, 1 if row % 2 == 0 else -1, 0)
+            for row, y in enumerate(ys)
+            for x in xs
         )
         occupied = {
             (player.x, player.y)
@@ -221,6 +327,7 @@ class Game:
                     "dy": bike.dy,
                     "alive": bike.alive,
                     "score": bike.score,
+                    "trail_enabled": bike.trail_enabled,
                 }
                 for bike in ranked
             ],

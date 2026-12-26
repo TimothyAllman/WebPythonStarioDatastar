@@ -1,10 +1,8 @@
 import asyncio
 from types import SimpleNamespace
 
-from stario import Relay
-
-from laserbikes.features.board.game import Game
 from laserbikes.features.board.handlers import LaserbikesPage
+from laserbikes.features.board.rooms import RoomManager
 
 
 class FakeWriter:
@@ -19,35 +17,145 @@ class FakeWriter:
         self.text_response = (content, status)
 
 
-def test_play_joins_name_and_renders_game_page():
-    game = Game()
-    page = LaserbikesPage(game, Relay())
-    writer = FakeWriter()
-    context = SimpleNamespace(
+def make_context(params):
+    return SimpleNamespace(
         req=SimpleNamespace(
-            query=SimpleNamespace(get=lambda key, default=None: "Nova" if key == "name" else default)
+            query=SimpleNamespace(get=lambda key, default=None: params.get(key, default))
         )
     )
 
-    asyncio.run(page.play(context, writer))
 
-    assert len(game.players) == 1
-    assert next(iter(game.players.values())).name == "NOVA"
+def test_play_creates_configured_public_room_and_renders_game_page():
+    rooms = RoomManager()
+    page = LaserbikesPage(rooms)
+    writer = FakeWriter()
+
+    asyncio.run(
+        page.play(
+            make_context({"name": "Nova", "cpu_count": "4", "trail_length": "short"}),
+            writer,
+        )
+    )
+
+    assert len(rooms.rooms) == 1
+    room = next(iter(rooms.rooms.values()))
+    assert room.game.cpu_bike_count == 4
+    assert room.game.trail_length_preset == "short"
+    assert sum(not bike.computer_controlled for bike in room.game.players.values()) == 1
     assert writer.html_content is not None
     assert writer.text_response is None
 
 
-def test_play_rejects_an_empty_name():
-    game = Game()
-    page = LaserbikesPage(game, Relay())
+def test_join_adds_player_to_selected_room_without_changing_settings():
+    rooms = RoomManager()
+    room = rooms.create(2, "medium")
+    page = LaserbikesPage(rooms)
     writer = FakeWriter()
-    context = SimpleNamespace(
-        req=SimpleNamespace(
-            query=SimpleNamespace(get=lambda key, default=None: "   " if key == "name" else default)
+
+    asyncio.run(page.join(make_context({"room": room.room_id, "name": "Nova"}), writer))
+
+    assert sum(not bike.computer_controlled for bike in room.game.players.values()) == 1
+    assert room.game.cpu_bike_count == 2
+    assert room.game.trail_length_preset == "medium"
+    assert writer.html_content is not None
+    assert writer.text_response is None
+
+
+def test_rooms_are_independent():
+    rooms = RoomManager()
+    first = rooms.create(0, "short")
+    second = rooms.create(3, "infinite")
+
+    assert first.room_id != second.room_id
+    assert first.game is not second.game
+    assert first.relay is not second.relay
+    assert [room["trail_length"] for room in rooms.lobby_state()] == ["short", "infinite"]
+
+
+def test_join_returns_not_found_for_missing_room():
+    page = LaserbikesPage(RoomManager())
+    writer = FakeWriter()
+
+    asyncio.run(page.join(make_context({"room": "MISSING", "name": "Nova"}), writer))
+
+    assert writer.text_response == ("room not found", 404)
+
+
+def test_play_supports_twenty_cpu_bikes_with_distinct_spawns():
+    rooms = RoomManager()
+    page = LaserbikesPage(rooms)
+    writer = FakeWriter()
+
+    asyncio.run(
+        page.play(
+            make_context({"name": "Nova", "cpu_count": "20", "trail_length": "long"}),
+            writer,
         )
     )
 
-    asyncio.run(page.play(context, writer))
+    room = next(iter(rooms.rooms.values()))
+    positions = {(bike.x, bike.y) for bike in room.game.players.values()}
+    assert room.game.cpu_bike_count == 20
+    assert len(room.game.players) == 21
+    assert len(positions) == 21
+    assert not rooms.lobby_state()[0]["full"]
 
-    assert not game.players
-    assert writer.text_response == ("name is required", 400)
+
+def test_join_rejects_full_room():
+    rooms = RoomManager()
+    room = rooms.create(20, "long")
+    for number in range(20):
+        room.game.join(f"human-{number}", f"Human-{number}")
+    assert len(room.game.players) == 40
+    assert len({(bike.x, bike.y) for bike in room.game.players.values()}) == 40
+    page = LaserbikesPage(rooms)
+    writer = FakeWriter()
+
+    asyncio.run(page.join(make_context({"room": room.room_id, "name": "Third"}), writer))
+
+    assert writer.text_response == ("room is full", 409)
+
+
+def test_room_limits_humans_to_twenty_even_when_total_capacity_remains():
+    rooms = RoomManager()
+    room = rooms.create(2, "long")
+    for number in range(20):
+        room.game.join(f"human-{number}", f"Human-{number}")
+    page = LaserbikesPage(rooms)
+    writer = FakeWriter()
+
+    asyncio.run(page.join(make_context({"room": room.room_id, "name": "Twenty-first"}), writer))
+
+    assert len(room.game.players) == 22
+    assert rooms.lobby_state()[0]["full"]
+    assert writer.text_response == ("room is full", 409)
+
+
+def test_play_rejects_empty_name_and_invalid_settings():
+    rooms = RoomManager()
+    page = LaserbikesPage(rooms)
+
+    empty_name_writer = FakeWriter()
+    asyncio.run(page.play(make_context({"name": "   "}), empty_name_writer))
+    assert empty_name_writer.text_response == ("name is required", 400)
+    assert not rooms.rooms
+
+    invalid_settings_writer = FakeWriter()
+    asyncio.run(
+        page.play(
+            make_context({"name": "Nova", "cpu_count": "7", "trail_length": "long"}),
+            invalid_settings_writer,
+        )
+    )
+    assert invalid_settings_writer.text_response == ("invalid CPU bike count", 400)
+    assert not rooms.rooms
+
+    invalid_trail_writer = FakeWriter()
+    asyncio.run(
+        page.play(
+            make_context({"name": "Nova", "cpu_count": "2", "trail_length": "huge"}),
+            invalid_trail_writer,
+        )
+    )
+    assert invalid_trail_writer.text_response == ("invalid trail length", 400)
+    assert not rooms.rooms
