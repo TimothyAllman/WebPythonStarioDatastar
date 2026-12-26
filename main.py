@@ -16,12 +16,18 @@ async def bootstrap(app: App, span: Span):
     app.use("/", same_origin(), security_headers())
 
     game = Game()
+    game.add_computer_bikes()
     relay: Relay[dict] = Relay()
 
     LaserbikesPage(game, relay).register(app)
     app.create_task(tick_forever(app, game, relay), name="laserbikes.tick")
 
-    span.attrs({"laserbikes.cols": game.cols, "laserbikes.rows": game.rows})
+    span.attrs(
+        {
+            "laserbikes.cols": game.cols,
+            "laserbikes.rows": game.rows,
+        }
+    )
     yield
 
 

@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "laserbikes"
 version = "0.1.0"
 requires-python = ">=3.14"
-dependencies = ["stario==5.10.0"]
+dependencies = ["stario==5.11.3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -14,3 +14,8 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 asyncio_mode = "auto"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

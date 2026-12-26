@@ -1,13 +1,29 @@
 import asyncio
 from dataclasses import dataclass
+from uuid import uuid4
 
-from stario import App, Context, Relay, Writer, h
-from stario.datastar import SSE, read_signals
+from stario import App
+from stario import Context
+from stario import Relay
+from stario import Writer
+from stario import h
+from stario.datastar import SSE
+from stario.datastar import read_signals
 from stario.markup import svg
 
 from laserbikes.features.board.game import Game
-from laserbikes.features.board.urls import HOME, LIVE, JOIN, TURN, RESET
-from laserbikes.features.board.views import render, render_arena, render_scoreboard
+from laserbikes.features.board.urls import GAME_OVER
+from laserbikes.features.board.urls import HOME
+from laserbikes.features.board.urls import LIVE
+from laserbikes.features.board.urls import PLAY
+from laserbikes.features.board.urls import RESET
+from laserbikes.features.board.urls import TURN
+from laserbikes.features.board.views import arena_view_box
+from laserbikes.features.board.views import render_arena
+from laserbikes.features.board.views import render_game
+from laserbikes.features.board.views import render_game_over
+from laserbikes.features.board.views import render_lobby
+from laserbikes.features.board.views import render_scoreboard
 
 CHANGED = "laserbikes.changed"
 
@@ -25,7 +41,7 @@ async def flush(sse: SSE, w: Writer, snapshot: dict) -> bool:
     )
     sse.patch_elements(
         svg.Svg(
-            {"id": "arena", "viewBox": f"0 0 {snapshot['cols'] * 10} {snapshot['rows'] * 10}", "role": "img", "aria-label": "Laserbikes game grid"},
+            {"id": "arena", "viewBox": arena_view_box(snapshot), "role": "img", "aria-label": "Laserbikes game grid"},
             *render_arena(snapshot),
         ),
         mode="outer",
@@ -34,7 +50,7 @@ async def flush(sse: SSE, w: Writer, snapshot: dict) -> bool:
     )
     try:
         await asyncio.wait_for(w.drain(), 5.0)
-    except (TimeoutError, ConnectionError):
+    except TimeoutError, ConnectionError:
         w.abort()
         return False
     return not w.closing
@@ -47,24 +63,26 @@ class LaserbikesPage:
 
     def register(self, app: App) -> None:
         app.add(HOME, self.home)
+        app.add(PLAY, self.play)
+        app.add(GAME_OVER, self.game_over)
         app.add(LIVE, self.live)
-        app.add(JOIN, self.join)
         app.add(TURN, self.turn)
         app.add(RESET, self.reset)
 
     async def home(self, c: Context, w: Writer) -> None:
-        w.html(render(self.game.snapshot()))
+        w.html(render_lobby())
 
-    async def join(self, c: Context, w: Writer) -> None:
-        signals = await read_signals(c.req)
-        bike_id = str(signals.get("bike", ""))
-        name = str(signals.get("name", ""))
-        if not bike_id or len(bike_id) > 32 or not bike_id.replace("-", "").isalnum():
-            w.text("invalid bike id", status=400)
+    async def play(self, c: Context, w: Writer) -> None:
+        name = str(c.req.query.get("name", "")).strip()[:18]
+        if not name:
+            w.text("name is required", status=400)
             return
-        self.game.join(bike_id, name)
+        bike = self.game.join(uuid4().hex, name)
         self.relay.publish(CHANGED, {})
-        w.empty()
+        w.html(render_game(self.game.snapshot(bike.bike_id), bike.bike_id, bike.name))
+
+    async def game_over(self, c: Context, w: Writer) -> None:
+        w.html(render_game_over())
 
     async def turn(self, c: Context, w: Writer) -> None:
         signals = await read_signals(c.req)
@@ -94,10 +112,18 @@ class LaserbikesPage:
         try:
             async with self.relay.subscribe(CHANGED, latest=True) as events:
                 sse = SSE(w)
-                if not await flush(sse, w, self.game.snapshot(bike_id)):
+                snapshot = self.game.snapshot(bike_id)
+                if not await flush(sse, w, snapshot):
+                    return
+                if not self.game.players[bike_id].alive:
+                    sse.navigate("/game-over")
                     return
                 async for _subject, _payload in c.alive(events):
-                    if not await flush(sse, w, self.game.snapshot(bike_id)):
+                    snapshot = self.game.snapshot(bike_id)
+                    if not await flush(sse, w, snapshot):
+                        return
+                    if not self.game.players[bike_id].alive:
+                        sse.navigate("/game-over")
                         return
         finally:
             self.game.leave(bike_id)

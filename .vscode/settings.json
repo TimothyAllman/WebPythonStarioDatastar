@@ -44,5 +44,6 @@
         "activityBarTop.activeBorder": "#e7e7e7",
         "statusBar.inactiveBackground": "#0a0a0a"
     },
-    "peacock.color": "#0a0a0a"
+    "peacock.color": "#0a0a0a",
+    "python-envs.defaultEnvManager": "ms-python.python:venv"
 }
