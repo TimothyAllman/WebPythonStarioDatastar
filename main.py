@@ -1,10 +1,15 @@
 import asyncio
 
-from stario import App, Relay, Span, serve
-from stario.http import same_origin, security_headers
+from stario import App
+from stario import Relay
+from stario import Span
+from stario import serve
+from stario.http import same_origin
+from stario.http import security_headers
 
-from app.features.board.game import Game
-from app.features.board.handlers import LaserbikesPage, tick_forever
+from laserbikes.features.board.game import Game
+from laserbikes.features.board.handlers import LaserbikesPage
+from laserbikes.features.board.handlers import tick_forever
 
 
 async def bootstrap(app: App, span: Span):

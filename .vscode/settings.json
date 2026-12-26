@@ -1,3 +1,48 @@
 {
-    "python-envs.defaultEnvManager": "ms-python.python:venv"
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.fixAll.ruff": "explicit",
+            "source.organizeImports.ruff": "explicit"
+        }
+    },
+
+    "python.analysis.typeCheckingMode": "basic",
+    
+    "notebook.output.scrolling": true,
+    "notebook.output.textLineLimit": 30,
+    "notebook.diff.ignoreOutputs": false,
+    "interactiveWindow.collapseCellInputCode": "never",
+
+    "workbench.colorCustomizations": {
+        "activityBar.activeBackground": "#232323",
+        "activityBar.background": "#232323",
+        "activityBar.foreground": "#e7e7e7",
+        "activityBar.inactiveForeground": "#e7e7e799",
+        "activityBarBadge.background": "#606020",
+        "activityBarBadge.foreground": "#e7e7e7",
+        "commandCenter.border": "#e7e7e799",
+        "sash.hoverBorder": "#232323",
+        "statusBar.background": "#0a0a0a",
+        "statusBar.foreground": "#e7e7e7",
+        "statusBarItem.hoverBackground": "#232323",
+        "statusBarItem.remoteBackground": "#782828",
+        "statusBarItem.remoteForeground": "#e7e7e7",
+        "titleBar.activeBackground": "#0a0a0a",
+        "titleBar.activeForeground": "#e7e7e7",
+        "titleBar.inactiveBackground": "#0a0a0a99",
+        "titleBar.inactiveForeground": "#e7e7e799",
+        "activityBarTop.activeBackground": "#232323",
+        "activityBarTop.background": "#232323",
+        "activityBarTop.foreground": "#e7e7e7",
+        "activityBarTop.inactiveForeground": "#e7e7e799",
+        "commandCenter.foreground": "#e7e7e7",
+        "statusBar.debuggingBackground": "#0a0a0a",
+        "statusBar.debuggingForeground": "#e7e7e7",
+        "activityBar.activeBorder": "#e7e7e7",
+        "activityBarTop.activeBorder": "#e7e7e7",
+        "statusBar.inactiveBackground": "#0a0a0a"
+    },
+    "peacock.color": "#0a0a0a"
 }

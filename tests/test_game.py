@@ -1,4 +1,4 @@
-from app.features.board.game import Game
+from laserbikes.features.board.game import Game
 
 
 def test_join_spawns_a_live_bike():

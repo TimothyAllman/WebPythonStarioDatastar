@@ -134,10 +134,7 @@ class Game:
 
     def snapshot(self, bike_id: str = "") -> dict:
         ranked = sorted(self.players.values(), key=lambda bike: (-bike.score, bike.name))
-        trails = [
-            {"x": x, "y": y, "owner": owner}
-            for (x, y), owner in self.trails.items()
-        ]
+        trails = [{"x": x, "y": y, "owner": owner} for (x, y), owner in self.trails.items()]
         return {
             "cols": self.cols,
             "rows": self.rows,

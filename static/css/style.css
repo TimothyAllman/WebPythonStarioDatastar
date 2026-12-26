@@ -119,7 +119,7 @@ body {
 .arena-wrap::before { background: #55e8ff; left: -180px; bottom: -180px; }
 .arena-wrap::after { background: #ff55d4; right: -180px; top: -180px; }
 
-canvas {
+#arena {
   width: min(100%, calc((100vh - 150px) * 1.6));
   max-height: calc(100vh - 150px);
   aspect-ratio: 8 / 5;
@@ -202,7 +202,7 @@ canvas {
   .rider { min-width: 118px; height: 64px; grid-template-columns: 18px 7px 1fr auto; }
   .reset-button { position: absolute; right: 12px; top: 66px; z-index: 4; width: 78px; height: 32px; }
   .arena-wrap { padding: 10px 10px 88px; }
-  canvas { width: 100%; max-height: none; }
+  #arena { width: 100%; max-height: none; }
   .join-overlay { inset: 10px 10px 88px; }
   .status { display: none; }
   .touch-controls {

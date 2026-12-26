@@ -1,6 +1,6 @@
-window.app ??= {};
+window.laserbikes ??= {};
 
-app.laserbikes = {
+window.laserbikes = {
     state: null,
     bikeId: null,
     stream: null,
@@ -162,4 +162,4 @@ app.laserbikes = {
     }
 };
 
-app.laserbikes.init();
+window.laserbikes.init();
