@@ -56,7 +56,7 @@ class Bike:
 class Game:
     cols = 160
     rows = 100
-    tick_seconds = 0.09
+    tick_seconds = 1 / 20 # ~30 game frames per second
 
     def __init__(self, cols: int = cols, rows: int = rows) -> None:
         if cols < 17 or rows < 17:
