@@ -7,17 +7,18 @@ from stario.http import same_origin
 from stario.http import security_headers
 
 from laserbikes.features.board.game import Game
-from laserbikes.features.board.handlers import LaserbikesPage
-from laserbikes.features.board.handlers import tick_forever
+from laserbikes.features.board.RegisterBoardEndpointsModule import register_board_endpoints
 from laserbikes.features.board.rooms import RoomManager
+from laserbikes.features.board.TickRoomsModule import tick_rooms_forever
 
 
 async def bootstrap(app: App, span: Span):
     app.use("/", same_origin(), security_headers())
 
     rooms = RoomManager()
-    LaserbikesPage(rooms).register(app)
-    app.create_task(tick_forever(app, rooms), name="laserbikes.tick")
+    register_board_endpoints(app, rooms)
+
+    app.create_task(tick_rooms_forever(app, rooms), name="laserbikes.tick")
 
     span.attrs(
         {
