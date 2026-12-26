@@ -1,11 +1,14 @@
 from stario import h
+from stario.markup.types import HtmlElement
 
 from laserbikes.features.board.game import COMPUTER_BIKE_OPTIONS
+from laserbikes.features.board.game import GRID_SIZE_OPTIONS
 from laserbikes.features.board.game import TRAIL_LENGTH_OPTIONS
 from laserbikes.features.board.HtmlHeadModule import HtmlHead
+from laserbikes.features.board.HtmlLogoModule import HtmlLogo
 
 
-def HtmlLobbyPage(rooms: list[dict]) -> h.HtmlElement:
+def HtmlLobbyPage(rooms: list[dict]) -> HtmlElement:
     cpu_options = [
         h.Option(
             {"value": str(count), "selected": count == 2},
@@ -20,10 +23,21 @@ def HtmlLobbyPage(rooms: list[dict]) -> h.HtmlElement:
         )
         for preset, limit in TRAIL_LENGTH_OPTIONS.items()
     ]
+    grid_size_options = [
+        h.Option(
+            {
+                "value": preset,
+                "selected": preset == "large",
+            },
+            f"{preset.replace('-', ' ').title()} - {cols} × {rows}",
+        )
+        for preset, (cols, rows) in GRID_SIZE_OPTIONS.items()
+    ]
     room_cards = []
     for room in rooms:
         trail_limit = TRAIL_LENGTH_OPTIONS[room["trail_length"]]
         trail_label = "Infinite" if trail_limit is None else f"{trail_limit} cells"
+        grid_size_label = room["grid_size"].replace("-", " ").upper()
         join_label = "ROOM FULL" if room["full"] else "JOIN GAME"
         room_cards.append(
             h.Div(
@@ -38,7 +52,7 @@ def HtmlLobbyPage(rooms: list[dict]) -> h.HtmlElement:
                         ),
                         h.P(
                             {"class": "mt-2 text-[10px] tracking-wide text-[#91a5a8]"},
-                            f"{room['players']} PLAYERS  /  {room['cpu_bikes']} CPU  /  {trail_label.upper()} TRAILS",
+                            f"{room['players']} PLAYERS  /  {room['cpu_bikes']} CPU  /  {grid_size_label} {room['cols']}×{room['rows']}  /  {trail_label.upper()} TRAILS",
                         ),
                     ),
                     h.Span(
@@ -109,7 +123,7 @@ def HtmlLobbyPage(rooms: list[dict]) -> h.HtmlElement:
                                 {
                                     "class": "grid h-12 w-12 place-items-center border border-cyan-300/40 bg-cyan-300/5 text-[26px] text-cyan-300 drop-shadow-[0_0_10px_#5ee7ff]"
                                 },
-                                "◈",
+                                HtmlLogo(),
                             ),
                             h.Div(
                                 {"class": "flex flex-col leading-[0.9]"},
@@ -181,6 +195,21 @@ def HtmlLobbyPage(rooms: list[dict]) -> h.HtmlElement:
                                             "class": "h-12 w-full border border-[rgba(135,211,219,0.2)] bg-[#080d10] px-3 text-xs font-bold tracking-wide text-[#e9fbff] outline-none focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/20",
                                         },
                                         *trail_options,
+                                    ),
+                                ),
+                                h.Div(
+                                    {"class": "grid content-start gap-2 sm:col-span-2"},
+                                    h.Label(
+                                        {"for": "grid-size", "class": "text-[9px] font-extrabold tracking-[0.2em] text-[#91a5a8]"},
+                                        "GRID SIZE",
+                                    ),
+                                    h.Select(
+                                        {
+                                            "id": "grid-size",
+                                            "name": "grid_size",
+                                            "class": "h-12 w-full border border-[rgba(135,211,219,0.2)] bg-[#080d10] px-3 text-xs font-bold tracking-wide text-[#e9fbff] outline-none focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/20",
+                                        },
+                                        *grid_size_options,
                                     ),
                                 ),
                             ),

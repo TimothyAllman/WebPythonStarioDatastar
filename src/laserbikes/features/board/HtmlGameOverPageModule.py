@@ -1,9 +1,15 @@
 from stario import h
+from stario.markup.types import HtmlElement
 
 from laserbikes.features.board.HtmlHeadModule import HtmlHead
+from laserbikes.features.board.HtmlLogoModule import HtmlLogo
 
 
-def HtmlGameOverPage() -> h.HtmlElement:
+def HtmlGameOverPage(room_id: str = "", bike_id: str = "") -> HtmlElement:
+    has_room = bool(room_id and bike_id)
+    respawn_url = f"/respawn?room={room_id}&bike={bike_id}"
+    lobby_url = f"/leave?room={room_id}&bike={bike_id}" if has_room else "/"
+
     return h.HtmlDocument(
         HtmlHead(),
         h.Body(
@@ -34,7 +40,7 @@ def HtmlGameOverPage() -> h.HtmlElement:
                             {
                                 "class": "grid h-12 w-12 place-items-center border border-rose-400/40 bg-rose-400/5 text-[26px] text-rose-400 drop-shadow-[0_0_10px_#ff6b7a]"
                             },
-                            "◈",
+                            HtmlLogo(),
                         ),
                         h.Div(
                             {"class": "flex flex-col leading-[0.9]"},
@@ -64,12 +70,32 @@ def HtmlGameOverPage() -> h.HtmlElement:
                         {"class": "mb-7 text-[13px] leading-7 text-[#a7b6b9]"},
                         "The grid took you out. Ready for another run?",
                     ),
-                    h.A(
-                        {
-                            "class": "flex h-[52px] w-full items-center justify-center border border-rose-400 bg-rose-400 text-xs font-black tracking-[0.24em] text-[#16090b] shadow-[0_0_28px_rgba(255,107,122,0.22)] transition hover:-translate-y-0.5 hover:bg-rose-300 hover:shadow-[0_8px_32px_rgba(255,107,122,0.3)] active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-300",
-                            "href": "/",
-                        },
-                        "BACK TO LOBBY",
+                    h.Div(
+                        {"class": "grid gap-3"},
+                        *(
+                            [
+                                h.A(
+                                    {
+                                        "class": "flex h-[52px] w-full items-center justify-center border border-cyan-300 bg-cyan-300 text-xs font-black tracking-[0.24em] text-[#071013] shadow-[0_0_28px_rgba(94,231,255,0.22)] transition hover:-translate-y-0.5 hover:bg-cyan-200 hover:shadow-[0_8px_32px_rgba(94,231,255,0.3)] active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300",
+                                        "href": respawn_url,
+                                    },
+                                    "RESPAWN",
+                                ),
+                                h.P(
+                                    {"class": "-mt-1 text-[10px] tracking-wide text-[#71878a]"},
+                                    "Respawning resets your score to zero.",
+                                ),
+                            ]
+                            if has_room
+                            else []
+                        ),
+                        h.A(
+                            {
+                                "class": "flex h-[52px] w-full items-center justify-center border border-rose-400 bg-rose-400 text-xs font-black tracking-[0.24em] text-[#16090b] shadow-[0_0_28px_rgba(255,107,122,0.22)] transition hover:-translate-y-0.5 hover:bg-rose-300 hover:shadow-[0_8px_32px_rgba(255,107,122,0.3)] active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-300",
+                                "href": lobby_url,
+                            },
+                            "BACK TO LOBBY",
+                        ),
                     ),
                 ),
             ),

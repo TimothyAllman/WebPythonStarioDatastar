@@ -18,11 +18,15 @@ def test_lobby_and_game_pages_render():
                 "players": 1,
                 "cpu_bikes": 2,
                 "trail_length": "long",
+                "grid_size": "large",
+                "cols": 160,
+                "rows": 100,
                 "full": False,
             }
         ]
     )
     HtmlGameOverPage()
+    HtmlGameOverPage("ABC123", "bike-one")
     HtmlGamePage(game.snapshot(bike.bike_id), bike.bike_id, bike.name, "ABC123")
 
 

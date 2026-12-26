@@ -25,6 +25,7 @@ def EndpointLive(
             w.text("bike is not in the grid", status=404)
             return
 
+        preserve_room_for_respawn = False
         try:
             async with room.relay.subscribe(CHANGED, latest=True) as events:
                 sse = SSE(w)
@@ -32,16 +33,19 @@ def EndpointLive(
                 if not await flush_game_snapshot(sse, w, snapshot):
                     return
                 if not room.game.players[bike_id].alive:
-                    sse.navigate("/game-over")
+                    sse.navigate(f"/game-over?room={room_id}&bike={bike_id}")
+                    preserve_room_for_respawn = True
                     return
                 async for _subject, _payload in c.alive(events):
                     snapshot = room.game.snapshot(bike_id)
                     if not await flush_game_snapshot(sse, w, snapshot):
                         return
                     if not room.game.players[bike_id].alive:
-                        sse.navigate("/game-over")
+                        sse.navigate(f"/game-over?room={room_id}&bike={bike_id}")
+                        preserve_room_for_respawn = True
                         return
         finally:
-            rooms.leave(room_id, bike_id)
+            if not preserve_room_for_respawn:
+                rooms.leave(room_id, bike_id)
 
     return handler

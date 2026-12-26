@@ -27,6 +27,13 @@ MAX_COMPUTER_BIKES = 20
 COMPUTER_BIKE_OPTIONS = tuple(range(2, MAX_COMPUTER_BIKES + 1, 2))
 MAX_HUMAN_BIKES = 20
 MAX_ROOM_PLAYERS = MAX_COMPUTER_BIKES + MAX_HUMAN_BIKES
+GRID_SIZE_OPTIONS = {
+    "small": (80, 50),
+    "medium": (120, 75),
+    "large": (160, 100),
+    "extra-large": (200, 125),
+    "giant": (240, 150),
+}
 
 
 @dataclass(slots=True)
@@ -51,7 +58,11 @@ class Game:
     rows = 100
     tick_seconds = 0.09
 
-    def __init__(self) -> None:
+    def __init__(self, cols: int = cols, rows: int = rows) -> None:
+        if cols < 17 or rows < 17:
+            raise ValueError("grid dimensions must be at least 17 cells")
+        self.cols = cols
+        self.rows = rows
         self.players: dict[str, Bike] = {}
         self.trails: dict[tuple[int, int], str] = {}
         self.trail_history: dict[str, deque[tuple[int, int]]] = {}
@@ -128,6 +139,20 @@ class Game:
         if not bike or not bike.alive or bike.computer_controlled:
             return False
         bike.trail_enabled = not bike.trail_enabled
+        return True
+
+    def respawn_player(self, bike_id: str) -> bool:
+        bike = self.players.get(bike_id)
+        if not bike or bike.computer_controlled:
+            return False
+
+        self._clear_trails(bike_id)
+        bike.alive = False
+        self._spawn(bike)
+        bike.alive = True
+        bike.score = 0
+        bike.respawn_at = 0.0
+        bike.speed_remainder = 0
         return True
 
     def reset(self) -> None:

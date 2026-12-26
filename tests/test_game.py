@@ -16,6 +16,20 @@ def test_game_defaults_to_long_trails():
     assert game.max_trail_length == 300
 
 
+def test_game_uses_instance_grid_dimensions_in_snapshot_and_movement():
+    game = Game(80, 50)
+    bike = game.join("bike-one", "Nova")
+
+    assert game.snapshot()["cols"] == 80
+    assert game.snapshot()["rows"] == 50
+    assert 0 <= bike.x < 80
+    assert 0 <= bike.y < 50
+
+    bike.x, bike.y, bike.dx, bike.dy = 79, 25, 1, 0
+    game.tick()
+    assert not bike.alive
+
+
 def test_trail_off_stops_laying_trail_and_moves_twenty_percent_faster():
     game = Game()
     faster = game.join("faster", "Faster")
@@ -51,6 +65,25 @@ def test_trail_off_bike_still_crashes_on_existing_trail():
 
     assert not bike.alive
     assert owner.score == 100
+
+
+def test_respawn_resets_only_the_players_score_and_trail():
+    game = Game()
+    player = game.join("player", "Player")
+    other = game.join("other", "Other")
+    player.score = 500
+    other.score = 250
+    player.alive = False
+    game.trails[(20, 20)] = player.bike_id
+    game.trails[(30, 30)] = other.bike_id
+
+    assert game.respawn_player(player.bike_id)
+
+    assert player.alive
+    assert player.score == 0
+    assert other.score == 250
+    assert player.bike_id not in game.trails.values()
+    assert other.bike_id in game.trails.values()
 
 
 def test_owner_scores_when_an_opponent_hits_a_trail():

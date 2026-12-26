@@ -2,16 +2,18 @@ from stario import h
 from stario.datastar import at
 from stario.datastar import data
 from stario.markup import svg
+from stario.markup.types import HtmlElement
 
 from laserbikes.features.board.HtmlArenaModule import HtmlArena
 from laserbikes.features.board.HtmlArenaViewBoxModule import HtmlArenaViewBox
 from laserbikes.features.board.HtmlHeadModule import HtmlHead
 from laserbikes.features.board.HtmlKeyboardExpressionModule import HtmlKeyboardExpression
+from laserbikes.features.board.HtmlLogoModule import HtmlLogo
 from laserbikes.features.board.HtmlScoreboardModule import HtmlScoreboard
 from laserbikes.features.board.HtmlTurnExpressionModule import HtmlTurnExpression
 
 
-def HtmlGamePage(snapshot: dict, bike_id: str, name: str, room_id: str) -> h.HtmlElement:
+def HtmlGamePage(snapshot: dict, bike_id: str, name: str, room_id: str) -> HtmlElement:
     up = HtmlTurnExpression("up")
     down = HtmlTurnExpression("down")
     left = HtmlTurnExpression("left")
@@ -34,7 +36,10 @@ def HtmlGamePage(snapshot: dict, bike_id: str, name: str, room_id: str) -> h.Htm
                     },
                     h.Div(
                         {"class": "flex items-center gap-[11px] tracking-[0.13em]"},
-                        h.Span({"class": "text-[26px] text-cyan-300 drop-shadow-[0_0_10px_#5ee7ff]"}, "◈"),
+                        h.Span(
+                            {"class": "text-cyan-300 drop-shadow-[0_0_10px_#5ee7ff]"},
+                            HtmlLogo(),
+                        ),
                         h.Div(
                             {"class": "flex flex-col leading-[0.9]"},
                             h.Strong({"class": "text-[19px]"}, "LASER"),

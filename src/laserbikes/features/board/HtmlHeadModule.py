@@ -1,8 +1,9 @@
 from stario import h
 from stario.datastar import ModuleScript
+from stario.markup.types import HtmlElement
 
 
-def HtmlHead() -> h.HtmlElement:
+def HtmlHead() -> HtmlElement:
     return h.Head(
         h.Title("Laserbikes — Multiplayer Grid Racing"),
         h.Meta({"charset": "utf-8"}),

@@ -3,7 +3,9 @@ from types import SimpleNamespace
 
 from laserbikes.features.board.EndpointGameOverPageModule import EndpointGameOverPage
 from laserbikes.features.board.EndpointJoinRoomPageModule import EndpointJoinRoomPage
+from laserbikes.features.board.EndpointLeaveRoomModule import EndpointLeaveRoom
 from laserbikes.features.board.EndpointPlayPageModule import EndpointPlayPage
+from laserbikes.features.board.EndpointRespawnModule import EndpointRespawn
 from laserbikes.features.board.rooms import RoomManager
 
 
@@ -44,7 +46,7 @@ def test_play_creates_configured_public_room_and_renders_game_page():
 
     asyncio.run(
         handler(
-            make_context({"name": "Nova", "cpu_count": "4", "trail_length": "short"}),
+            make_context({"name": "Nova", "cpu_count": "4", "trail_length": "short", "grid_size": "medium"}),
             writer,
         )
     )
@@ -53,6 +55,8 @@ def test_play_creates_configured_public_room_and_renders_game_page():
     room = next(iter(rooms.rooms.values()))
     assert room.game.cpu_bike_count == 4
     assert room.game.trail_length_preset == "short"
+    assert (room.game.cols, room.game.rows) == (120, 75)
+    assert rooms.lobby_state()[0]["grid_size"] == "medium"
     assert sum(not bike.computer_controlled for bike in room.game.players.values()) == 1
     assert writer.html_content is not None
     assert writer.text_response is None
@@ -76,12 +80,14 @@ def test_join_adds_player_to_selected_room_without_changing_settings():
 def test_rooms_are_independent():
     rooms = RoomManager()
     first = rooms.create(0, "short")
-    second = rooms.create(3, "infinite")
+    second = rooms.create(3, "infinite", "giant")
 
     assert first.room_id != second.room_id
     assert first.game is not second.game
     assert first.relay is not second.relay
     assert [room["trail_length"] for room in rooms.lobby_state()] == ["short", "infinite"]
+    assert (first.game.cols, first.game.rows) == (160, 100)
+    assert (second.game.cols, second.game.rows) == (240, 150)
 
 
 def test_join_returns_not_found_for_missing_room():
@@ -91,6 +97,50 @@ def test_join_returns_not_found_for_missing_room():
     asyncio.run(handler(make_context({"room": "MISSING", "name": "Nova"}), writer))
 
     assert writer.text_response == ("room not found", 404)
+
+
+def test_respawn_reuses_room_and_resets_only_your_score():
+    rooms = RoomManager()
+    room = rooms.create(2, "long")
+    bike = room.game.join("player", "Nova")
+    opponent = room.game.players["computer-1"]
+    bike.alive = False
+    bike.score = 350
+    opponent.score = 200
+    writer = FakeWriter()
+    handler = EndpointRespawn(rooms)
+
+    asyncio.run(
+        handler(
+            make_context({"room": room.room_id, "bike": bike.bike_id}),
+            writer,
+        )
+    )
+
+    assert rooms.get(room.room_id) is room
+    assert bike.alive
+    assert bike.score == 0
+    assert opponent.score == 200
+    assert writer.html_content is not None
+    assert writer.text_response is None
+
+
+def test_leaving_game_over_room_releases_the_player():
+    rooms = RoomManager()
+    room = rooms.create(2, "long")
+    bike = room.game.join("player", "Nova")
+    handler = EndpointLeaveRoom(rooms)
+    writer = FakeWriter()
+
+    asyncio.run(
+        handler(
+            make_context({"room": room.room_id, "bike": bike.bike_id}),
+            writer,
+        )
+    )
+
+    assert rooms.get(room.room_id) is None
+    assert writer.html_content is not None
 
 
 def test_play_supports_twenty_cpu_bikes_with_distinct_spawns():
@@ -170,4 +220,14 @@ def test_play_rejects_empty_name_and_invalid_settings():
         )
     )
     assert invalid_trail_writer.text_response == ("invalid trail length", 400)
+    assert not rooms.rooms
+
+    invalid_grid_writer = FakeWriter()
+    asyncio.run(
+        handler(
+            make_context({"name": "Nova", "cpu_count": "2", "trail_length": "long", "grid_size": "huge"}),
+            invalid_grid_writer,
+        )
+    )
+    assert invalid_grid_writer.text_response == ("invalid grid size", 400)
     assert not rooms.rooms
